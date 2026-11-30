@@ -1320,23 +1320,19 @@ x: Number = "five";
 
 ### Values as types
 
-A value can be used as a type that only that value fits. Combined with unions,
-that gives you enumerations.
+A value can be used as a type that only that value fits.
 
 ```pie run+
-Size = union { "small"; "medium"; "large"; };
-order: Size = "medium";
-order = "large";
+greeting: "Hello" = "Hello";
 print(order);
 ```
 
 ```output
-large
+Hello
 ```
 
 ```pie error
-Size = union { "small"; "medium"; "large"; };
-order: Size = "huge";
+greeting: "Hello" = "Bye";
 ```
 
 ### Concepts
@@ -1519,8 +1515,8 @@ If no case matches, the program stops with an error.
 ### Matching structure
 
 Patterns from [Unpacking](#unpacking) work in `match` too, so you can match on
-the shape of lists and objects. Put `: ClassName` after a pattern to require
-an exact class.
+the shape of lists and objects. Put `: TypeName` after a pattern to require
+an type.
 
 ```pie run+
 Circle = class { r = 0; };
@@ -1579,6 +1575,162 @@ print(sum(tree));
 
 ```output
 6
+```
+
+## Enums
+
+### Defining an enum
+
+An enum is a fixed set of *variants* + potentially some methods. A variant could
+carry data. Every variant is a type.
+
+```pie run+
+Shape = enum {
+    Circle { Double },
+    Rect { Double, Double },
+    Empty
+};
+
+s: Shape = Shape.Circle(2.0);
+s = Shape.Empty();
+r: Shape.Rect = Shape.Rect(3.0, 4.0);
+print("they all fit");
+```
+
+```output
+they all fit
+```
+
+A value of any variant fits the enum's type, and a value fits a variant's type
+only if it's that variant. `Empty` and `Empty { }` mean the same thing.
+
+```pie error
+Shape = enum { Circle { Double }, Rect { Double, Double } };
+r: Shape.Rect = Shape.Circle(2.0);
+```
+
+The data has to fit the types the variant lists:
+
+```pie error
+Shape = enum { Circle { Double }, Rect { Double, Double } };
+Shape.Circle("big");
+```
+
+### Matching variants
+
+Use `: Variant` in a `match` case to check which variant a value is, with a
+pattern in front of it to take its data apart by position.
+
+```pie run+
+Shape = enum { Circle { Double }, Rect { Double, Double }, Empty };
+
+area = (s: Shape) => match s {
+    {r}: Shape.Circle  => 3.0 * r * r;
+    {w, h}: Shape.Rect => w * h;
+    : Shape.Empty      => 0.0;
+};
+
+print(area(Shape.Circle(2.0)));
+print(area(Shape.Rect(3.0, 4.0)));
+print(area(Shape.Empty()));
+```
+
+```output
+12.000000
+12.000000
+0.000000
+```
+
+Variants with the same shape are still different variants:
+
+```pie run+
+Temp = enum { Celsius { Int }, Fahrenheit { Int } };
+
+show = (t: Temp) => match t {
+    {d}: Temp.Celsius    => "{d} C";
+    {d}: Temp.Fahrenheit => "{d} F";
+};
+print(show(Temp.Fahrenheit(100)));
+```
+
+```output
+100 F
+```
+
+### Members and methods
+
+After the variants, a `;` starts the members. They're written like a class
+body, every variant has them, and `self` is the variant value. Inside the enum,
+variants can be named without the enum's name in front.
+
+```pie run+
+Option = enum {
+    None,
+    Some { Any };
+
+    unwrapOr = (fallback) => match self {
+        {v}: Some => v;
+        _         => fallback;
+    };
+};
+
+divide = (a, b) => if b == 0 then Option.None() else Option.Some(a / b);
+
+print(divide(10, 2).unwrapOr(0));
+print(divide(1, 0).unwrapOr(0));
+```
+
+```output
+5
+0
+```
+
+
+### Structural enums
+
+Like classes, enums are [structurally typed](#structural-typing). A value fits
+an enum when the enum has a variant with the same name and data types, and the
+value has all of the enum's members. Which enum built the value doesn't matter.
+
+```pie run+
+Light = enum { Off, On { Int } };
+Lamp  = enum { Off, On { Int } };
+
+l: Light = Lamp.On(80);
+r = match l {
+    {level}: Light.On => "on at {level}";
+    : Light.Off       => "off";
+};
+print(r);
+```
+
+```output
+on at 80
+```
+
+### Generic enums
+
+`enum` is an expression, so a function can build one:
+
+```pie run+
+OptionOf = (T: Type) => enum { None, Some { T } };
+IntOption = OptionOf(Int);
+
+x: IntOption = IntOption.Some(3);
+r = match x {
+    {v}: IntOption.Some => v + 1;
+    : IntOption.None    => 0;
+};
+print(r);
+```
+
+```output
+4
+```
+
+```pie error
+OptionOf = (T: Type) => enum { None, Some { T } };
+OptionOf(Int).Some("three");
 ```
 
 ## Packs and folds
@@ -2058,7 +2210,7 @@ playground.
 | Group | Keywords |
 | --- | --- |
 | Operators | `prefix` `infix` `suffix` `exfix` `mixfix` |
-| Types | `class` `union` |
+| Types | `class` `union` `enum` |
 | Control | `loop` `break` `continue` `match` |
 | Modules | `space` `use` `import` |
 
