@@ -15,7 +15,7 @@
     "use strict";
 
     const KEYWORDS = new Set([
-        "class", "union", "match", "loop", "break", "continue",
+        "class", "union", "enum", "match", "loop", "break", "continue",
         "import", "space", "use", "self",
     ]);
     const FIX = new Set(["prefix", "infix", "suffix", "exfix", "mixfix"]);
