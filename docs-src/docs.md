@@ -416,6 +416,9 @@ Goodbye
 
 Only plain names can have a type annotation. `1: Int = 5;` is an error.
 
+An assignment like this inside a namespace can be reached from outside with
+`space::{expression}`. See [Expressions as members](#expressions-as-members).
+
 ## Functions
 
 ### Closures
@@ -1085,6 +1088,25 @@ print(c.me().count);
 2
 2
 ```
+
+### Expressions as members
+
+A member's name can be any expression, as with
+[assign to anything](#assign-to-anything). Reach it with the expression in
+braces after the `.`:
+
+```pie run+
+C = class { 1 + 2 = 5; };
+print(C().{1 + 2});
+```
+
+```output
+5
+```
+
+Namespaces work the same way, with `::{...}`. See
+[Expressions as members](#expressions-as-members-1).
+
 
 ### Printing objects
 
@@ -2066,6 +2088,32 @@ print(shop::a + shop::b);
 ```output
 3
 ```
+
+
+### Expressions as members
+
+[Assign to anything](#assign-to-anything) works inside a namespace too, which
+gives the namespace a member whose name is an expression. To reach it, put the
+expression in braces after the `::`:
+
+```pie run+
+space x {
+    x = 1;
+    2 + 3 = 4;
+};
+
+print(x::x);
+print(x::{2 + 3});
+```
+
+```output
+1
+4
+```
+
+The braces are required. Without them, as in `x::2 + 3`, there's no telling
+where the member's name ends.
+
 
 ### use
 
